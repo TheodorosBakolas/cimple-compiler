@@ -2,7 +2,7 @@
 
 A compiler for Cimple, a small teaching language, written from scratch in Python. It turns a program into assembly code for MIPS processors, and it can run the result too.
 
-This was the project of the [Compilers](https://www.cse.uoi.gr/course/compilers/?lang=en) course at the Department of Computer Science and Engineering, University of Ioannina. The first commit holds my version from May 2021, which stopped at the intermediate code. In December 2026 I came back to it, fixed its bugs, gave it a clear structure and wrote the missing part: the checks on names and the MIPS code.
+It began as my project for the [Compilers](https://www.cse.uoi.gr/course/compilers/?lang=en) course at the Department of Computer Science and Engineering, University of Ioannina.
 
 <p>
 <picture>
