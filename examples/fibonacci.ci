@@ -1,0 +1,22 @@
+# Asks for a number and prints that many Fibonacci numbers, with a function that calls itself. #
+program fibonacci
+    declare count, i;
+
+    function fibonacci(in n)
+    {
+        if (n < 2)
+        {
+            return (n)
+        };
+        return (fibonacci(in n - 1) + fibonacci(in n - 2))
+    }
+
+{
+    input (count);
+    i := 0;
+    while (i < count)
+    {
+        print (fibonacci(in i));
+        i := i + 1
+    }
+}.

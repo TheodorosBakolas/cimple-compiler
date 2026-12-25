@@ -1,0 +1,35 @@
+# Prints the prime numbers up to 50. #
+program primes
+    declare number;
+
+    function remainder(in a, in b)
+    {
+        return (a - a / b * b)
+    }
+
+    function isPrime(in n)
+        declare divisor;
+    {
+        divisor := 2;
+        while (divisor * divisor <= n)
+        {
+            if (remainder(in n, in divisor) = 0)
+            {
+                return (0)
+            };
+            divisor := divisor + 1
+        };
+        return (1)
+    }
+
+{
+    number := 2;
+    while (number <= 50)
+    {
+        if (isPrime(in number) = 1)
+        {
+            print (number)
+        };
+        number := number + 1
+    }
+}.

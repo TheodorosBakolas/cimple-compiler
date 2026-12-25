@@ -1,0 +1,13 @@
+# Adds the squares of the numbers from 1 to 5. #
+program squares
+    declare i, total;
+{
+    i := 1;
+    total := 0;
+    while (i <= 5)
+    {
+        total := total + i * i;
+        i := i + 1
+    };
+    print (total)
+}.

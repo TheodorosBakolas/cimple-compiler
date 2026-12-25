@@ -1,0 +1,30 @@
+# The three "case" statements of Cimple. #
+program cases
+    declare n, steps, small, large;
+{
+    # switchcase runs the first case that is true. Prints 2. #
+    n := 15;
+    switchcase
+        case (n < 10) print (1);
+        case (n < 20) print (2);
+        case (n < 30) print (3);
+        default print (4);;
+
+    # forcase does the same and starts again, until no case is true.
+      Here it follows the Collatz rule from 6 down to 1, in 8 steps. #
+    n := 6;
+    steps := 0;
+    forcase
+        case (n > 1 and n / 2 * 2 = n) { n := n / 2; steps := steps + 1 }
+        case (n > 1) { n := 3 * n + 1; steps := steps + 1 }
+        default print (steps);;
+
+    # incase runs every case that is true, and starts again if there was one. Prints 3 and 5. #
+    small := 0;
+    large := 0;
+    incase
+        case (small < 3) small := small + 1;
+        case (large < 5) large := large + 1;;
+    print (small);
+    print (large)
+}.

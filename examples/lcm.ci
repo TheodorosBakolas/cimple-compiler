@@ -1,0 +1,17 @@
+# Asks for two numbers and prints the smallest number that both divide. #
+program lcm
+    declare a, b, multipleOfA, multipleOfB;
+{
+    input (a);
+    input (b);
+    multipleOfA := a;
+    multipleOfB := b;
+    while (multipleOfA <> multipleOfB)
+    {
+        if (multipleOfA < multipleOfB)
+            multipleOfA := multipleOfA + a;
+        else
+            multipleOfB := multipleOfB + b;
+    };
+    print (multipleOfA)
+}.

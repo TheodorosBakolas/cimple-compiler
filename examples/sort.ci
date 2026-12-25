@@ -1,0 +1,33 @@
+# Asks for three numbers and prints them from small to large.
+  "inout" lets swap change the variables of the program. #
+program sort
+    declare a, b, c;
+
+    procedure order(inout x, inout y)
+
+        procedure swap(inout first, inout second)
+            declare old;
+        {
+            old := first;
+            first := second;
+            second := old
+        }
+
+    {
+        if (x > y)
+        {
+            call swap(inout x, inout y)
+        }
+    }
+
+{
+    input (a);
+    input (b);
+    input (c);
+    call order(inout a, inout b);
+    call order(inout b, inout c);
+    call order(inout a, inout b);
+    print (a);
+    print (b);
+    print (c)
+}.
