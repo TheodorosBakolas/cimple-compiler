@@ -1,0 +1,28 @@
+program testifwhile
+	declare a , b , c , r , e ,f;
+	{
+		a:=2;
+		b:=6;
+		z:=10;
+    e:=1;
+    f:=2;
+    r:=4;
+
+    while(e<10){
+      if (c=4 and y = 5) {
+        y:=2;
+        print(y);
+        e:= r+f;
+      }
+      else {
+        print( x );
+        e:=r+r;
+      };
+      print(e);
+      print(r);
+      print(f);
+    };
+
+    print(f);
+
+}.
