@@ -107,7 +107,7 @@ class LexicalAnalysis:
                 elif self.char == '':
                     state ='finalState'
                 else :
-                    print("LexicalAnalysisError: Unknown Character "+self.char+" in line "+self.line+".")
+                    print("LexicalAnalysisError: Unknown Character "+self.char+" in line "+str(self.line)+".")
                     exit(1)
                 tokenString = self.char
                
@@ -116,10 +116,11 @@ class LexicalAnalysis:
                 if self.char.isdigit():
                     tokenString += self.char
                     if (int(tokenString)>4294967295 or int(tokenString)<-4294967295):
-                        print("LexicalAnalysisError: The range of Integers supprted by Cimple is between 4294967295 and -4294967295 in line "+self.line+".")
+                        print("LexicalAnalysisError: The range of Integers supprted by Cimple is between 4294967295 and -4294967295 in line "+str(self.line)+".")
+                        exit(1)
                 else:
                     if self.char.isalpha():
-                        print("LexicalAnalysisError: Variable names must begin with a character in line "+self.line+".")
+                        print("LexicalAnalysisError: Variable names must begin with a character in line "+str(self.line)+".")
                         exit(1)
                     else:
                         state = 'finalState'
@@ -128,7 +129,7 @@ class LexicalAnalysis:
                 if self.char.isalpha() or self.char.isdigit():
                     tokenString += self.char
                     if (len(tokenString)>30):
-                        print("LexicalAnalysisError: Variable can't longer than 30 characters in line "+self.line+".")
+                        print("LexicalAnalysisError: Variable can't longer than 30 characters in line "+str(self.line)+".")
                         exit(1)
                 else:
                     state = 'finalState'
@@ -139,7 +140,7 @@ class LexicalAnalysis:
                     state = 'finalState'
                     self.tokenType = 'assignment'
                 else:
-                    print("LexicalAnalysisError: Assignment operator must be := in line "+self.line+".")
+                    print("LexicalAnalysisError: Assignment operator must be := in line "+str(self.line)+".")
                     exit(1)
             elif state == 'smaller':
                 if self.char=='=':
@@ -148,27 +149,23 @@ class LexicalAnalysis:
                 elif self.char=='>':
                     tokenString += self.char
                     state = 'finalState'
-                elif(self.char.isdigit() or self.char.isalpha() or self.char.isspace()):
+                else:
                     state = 'finalState'
                     self.file.seek(self.file.tell()-1)
-                else:
-                    print("LexicalAnalysisError: Unknown Character "+self.char+" in line "+self.line+".")
-                    exit(1)
             elif state == 'larger':
                 if self.char=='=':
                     tokenString += self.char
                     state = 'finalState'
-                elif(self.char.isdigit() or self.char.isalpha() or self.char.isspace()):
+                else:
                     state = 'finalState'
                     self.file.seek(self.file.tell()-1)
-                else:
-                    print("LexicalAnalysisError: Unknown Character "+self.char+" in line "+self.line+".")
-                    exit(1)
             elif state == 'rem':
                 while self.char != "#":
                     tokenString += self.char
+                    if(self.char=='\n'):
+                        self.line+=1
                     if(self.char==''):
-                        print("LexicalAnalysisError: Cannot find the end of comment block in line "+self.line+".")
+                        print("LexicalAnalysisError: Cannot find the end of comment block in line "+str(self.line)+".")
                         exit(1)
                     self.char=self.file.read(1)
                 tokenString += self.char
@@ -195,7 +192,6 @@ class SyntaxAnalysis:
         self.programName =''
         self.variables=[]
         self.token = Token('','', '')
-        self.nextquadnum = -1
         self.quadlist =[]
         self.tempcounter = -1
         self.makeC = 1
@@ -292,12 +288,10 @@ class SyntaxAnalysis:
     def formalparlist(self):
         
         if (self.token.tokenType == "in_tk" or self.token.tokenType =="inout_tk"):
-            self.token = self.lex.lex()
-            if (self.token.tokenType == "identifier"):
+            self.formalparitem()
+            while (self.token.tokenType == "comma"):
                 self.token = self.lex.lex()
-                while (self.token.tokenType == "comma"):
-                    self.token = self.lex.lex()
-                    self.formalparitem()
+                self.formalparitem()
         
     def formalparitem(self):
         if (self.token.tokenType == "in_tk" or self.token.tokenType =="inout_tk"):
@@ -450,7 +444,6 @@ class SyntaxAnalysis:
             exit(1)
                 
     def forcaseStat(self):
-        exitlist = self.emptylist()
         firstQuad = self.nextquad()
         while (self.token.tokenType == "case_tk"):
             self.token = self.lex.lex()
@@ -473,16 +466,15 @@ class SyntaxAnalysis:
         if (self.token.tokenType == "default_tk"):
             self.token = self.lex.lex()
             self.statements()
-            self.genquad('jump', '_', '_', self.nextquad()+1)
-            self.backpatch(exitlist, self.nextquad())
         else:
             print("SyntaxAnalysisError: Missing keyword 'default' in line ",self.token.lineNo,".")
             exit(1)
     
     def incaseStat(self):
-        exitlist=self.emptyList()
+        flag = self.newtemp()
         firstQuad=self.nextquad()
-        if (self.token.tokenType == "case_tk"):
+        self.genquad(':=',flag,'_','0')
+        while (self.token.tokenType == "case_tk"):
             self.token = self.lex.lex()
             if (self.token.tokenType == "left_parenthesis"):
                 self.token = self.lex.lex()
@@ -491,7 +483,7 @@ class SyntaxAnalysis:
                 if (self.token.tokenType == "right_parenthesis"):
                     self.token = self.lex.lex()
                     self.statements()
-                    self.genquad('jump','_','_', firstQuad)
+                    self.genquad(':=',flag,'_','1')
                     self.backpatch(condFalse, self.nextquad())
                 else :
                     print("SyntaxAnalysisError: Missing ')'in line ",self.token.lineNo,".")
@@ -499,7 +491,8 @@ class SyntaxAnalysis:
             else :
                 print("SyntaxAnalysisError: Missing '('in line ",self.token.lineNo,".")
                 exit(1)
-                
+        self.genquad('=',flag,'1',firstQuad)
+
     def returnStat(self):
         if (self.token.tokenType == "left_parenthesis"):
             self.token = self.lex.lex()
@@ -571,33 +564,23 @@ class SyntaxAnalysis:
             exit(1)
             
     def actualparlist(self):
-        if(self.token.tokenType=='in_tk'):
-            self.token = self.lex.lex()
-            a = self.expression()
-            self.genquad("par",a,"CV",'_')
-        elif(self.token.tokenType=='inout_tk'):
-            self.token = self.lex.lex()
-            if(self.token.tokenType=='identifier'):
-                a = self.token.tokenString
-                self.genquad("par",a,"REF",'_')
+        parlist = self.emptylist()
+        if(self.token.tokenType=='in_tk' or self.token.tokenType=='inout_tk'):
+            self.actualparitem(parlist)
+            while(self.token.tokenType=='comma'):
                 self.token = self.lex.lex()
-            else:
-                print("SyntaxAnalysisError: Variable name was expected in line ",self.token.lineNo,".")
-                exit(1)
-        while(self.token.tokenType=='comma'):
-            self.token = self.lex.lex()
-            self.actualparitem()
-                
-    def actualparitem(self):
+                self.actualparitem(parlist)
+        for place, mode in parlist:
+            self.genquad("par",place,mode,'_')
+
+    def actualparitem(self,parlist):
         if(self.token.tokenType=='in_tk'):
             self.token = self.lex.lex()
-            a = self.expression()
-            self.genquad("par",a,"CV",'_')
+            parlist.append((self.expression(),"CV"))
         elif(self.token.tokenType=='inout_tk'):
             self.token = self.lex.lex()
             if(self.token.tokenType=='identifier'):
-                a = self.token.tokenString
-                self.genquad("par",a,"REF",'_')
+                parlist.append((self.token.tokenString,"REF"))
                 self.token = self.lex.lex()
             else:
                 print("SyntaxAnalysisError: Variable name was expected in line ",self.token.lineNo,".")
@@ -635,7 +618,7 @@ class SyntaxAnalysis:
             logicalNOT = 1
             if(self.token.tokenType=='left_bracket'):
                 self.token = self.lex.lex()
-                self.condition()
+                RTrue,RFalse = self.condition()
                 if(self.token.tokenType=='right_bracket'):
                     self.token = self.lex.lex()
                 else:
@@ -646,7 +629,7 @@ class SyntaxAnalysis:
                 exit(1)
         elif(self.token.tokenType=='left_bracket'):
             self.token = self.lex.lex()
-            self.condition()
+            RTrue,RFalse = self.condition()
             if(self.token.tokenType=='right_bracket'):
                 self.token = self.lex.lex()
             else:
@@ -666,7 +649,11 @@ class SyntaxAnalysis:
         
     def expression(self):
         addOP = self.optionalSign()
-        T1place= addOP+self.term()
+        T1place= self.term()
+        if (addOP == '-'):
+            w= self.newtemp()
+            self.genquad('-','0',T1place,w)
+            T1place=w
         while (self.token.tokenType == "addOperator"):
             addOP = self.token.tokenString
             self.token = self.lex.lex()
@@ -706,7 +693,10 @@ class SyntaxAnalysis:
             self.token = self.lex.lex()
             isFunction = self.idtail()
             if(isFunction == 1):
+                w = self.newtemp()
+                self.genquad('par',w,'RET','_')
                 self.genquad('call',Fplace,'_','_')
+                Fplace = w
         else :
             print("SyntaxAnalysisError: Expression was expected in line ",self.token.lineNo,".")
             exit(1)
@@ -742,8 +732,7 @@ class SyntaxAnalysis:
         return relOP
         
     def nextquad(self):
-        self.nextquadnum+=1
-        return self.nextquadnum
+        return len(self.quadlist)
 
     def genquad(self,op,x,y,z):
         self.quadlist.append(str(op)+' '+str(x)+' '+str(y)+' '+str(z))
@@ -782,6 +771,7 @@ class SyntaxAnalysis:
 
     def createCCode(self):
         cCode=open(self.programName+".c","w")
+        cCode.write("#include <stdio.h>"+'\n')
         cCode.write("int main()"+'\n')
         cCode.write("{"+'\n')
         if(len(self.variables)!=0):
@@ -799,8 +789,7 @@ class SyntaxAnalysis:
                 cCode.write('   L_' + str(i) + ': ' + self.quadlist[i].split(' ')[1] + '=' + self.quadlist[i].split(' ')[3] + ';\n')
             elif (self.quadlist[i].split(' ')[0] == '+' or self.quadlist[i].split(' ')[0] == '-' or self.quadlist[i].split(' ')[0] == '*' or self.quadlist[i].split(' ')[0] == "/"):
                 cCode.write('   L_' + str(i) + ': ' + self.quadlist[i].split(' ')[3] + '=' + self.quadlist[i].split(' ')[1] + self.quadlist[i].split(' ')[0] + self.quadlist[i].split(' ')[2] + ';\n')
-            elif (self.quadlist[i].split(' ')[0] == '=' or self.quadlist[i].split(' ')[0] == '<>' or self.quadlist[i].split(' ')[0] == '>=' or self.quadlist[i].split(' ')[0] == '<' or self.quadlist[i][
-                0] == '>' or self.quadlist[i].split(' ')[0] == '<='):
+            elif (self.quadlist[i].split(' ')[0] == '=' or self.quadlist[i].split(' ')[0] == '<>' or self.quadlist[i].split(' ')[0] == '>=' or self.quadlist[i].split(' ')[0] == '<' or self.quadlist[i].split(' ')[0] == '>' or self.quadlist[i].split(' ')[0] == '<='):
                 if (self.quadlist[i].split(' ')[0] == '='):
                     cCode.write('   L_' + str(i) + ': if(' + str(self.quadlist[i].split(' ')[1]) + '==' + str(self.quadlist[i].split(' ')[2]) + ')' + ' goto L_' + str(self.quadlist[i].split(' ')[3]) + ';\n')
                 elif (self.quadlist[i].split(' ')[0] == '<>'):
@@ -809,9 +798,7 @@ class SyntaxAnalysis:
                     cCode.write('   L_' + str(i) + ': if(' + str(self.quadlist[i].split(' ')[1]) + str(self.quadlist[i].split(' ')[0]) + str(self.quadlist[i].split(' ')[2]) + ')' + ' goto L_' + str(self.quadlist[i].split(' ')[3]) + ';\n')
 
             elif (self.quadlist[i].split(' ')[0] == 'halt'):
-                cCode.write('  L_' + str(i) + ':  {}\n')
-            elif (self.quadlist[i].split(' ')[0] == 'beginBlock' or self.quadlist[i].split(' ')[0] == 'endBlock'):
-                continue
+                cCode.write('   L_' + str(i) + ': return 0;\n')
             elif (self.quadlist[i].split(' ')[0] == 'out'):
                 cCode.write('   L_' + str(i) + ': printf("%d \\n",' + str(self.quadlist[i].split(' ')[1]) + ');\n')
             elif (self.quadlist[i].split(' ')[0] == 'jump'):
